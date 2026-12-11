@@ -1,10 +1,12 @@
-> **Finished learning lab, not production code.** PostgreSQL and MongoDB from the application developer's side, built on free tools, with AI assistance. Every result below was measured on the author's laptop, so the numbers show orders of magnitude, not benchmarks.
+# db-lab: PostgreSQL and MongoDB from Java and Python
 
-# db-lab
+A learning lab that works with PostgreSQL and MongoDB from the application developer's side, using Java (JDBC,
+`JdbcClient`, Spring Data JPA, Spring Data MongoDB) and Python (psycopg, SQLAlchemy 2, PyMongo) on a small, made-up
+utility data set: customers, premises, meters, readings, tariffs and bills. The lessons were then applied to the data
+layer of [`eai-backend-poc`](https://github.com/nikmar0808/eai-backend-poc).
 
-PostgreSQL and MongoDB, practised from Java and Python on a small, made-up utility data set (customers, premises, meters,
-meter readings, tariffs, bills). What the lab taught was then applied to a real service, in
-[`eai-backend-poc`](https://github.com/nikmar0808/eai-backend-poc).
+> **Status:** complete proof of concept, not production code. Built on free tools with AI assistance; every step was
+> run and checked by the author. Timings were measured on a laptop, so they show orders of magnitude, not benchmarks.
 
 Database administration (backups, server tuning, replication) is left out on purpose.
 
@@ -12,16 +14,16 @@ Database administration (backups, server tuning, replication) is left out on pur
 
 | Topic | What was built | One result |
 |---|---|---|
-| Rules in the database | Six tables, with each rule proved by an insert that the database refuses; one PL/pgSQL function | |
-| Java data access, four ways | Readings and a bill in one transaction: plain JDBC, `JdbcClient`, Spring Data JPA, a database function | All four give the same bill, and tests prove it |
-| Python data access, two ways | psycopg with hand-written SQL, and the typed SQLAlchemy 2 ORM | The same bill as Java |
-| Migrations | Flyway owns the lab's tables; an Alembic exercise on its own database | One set of tables, one tool |
+| Rules in the database | Six tables and one PL/pgSQL function | Each rule is proved by an insert the database refuses |
+| Java data access, four ways | Record readings and produce a bill in one transaction, four ways: plain JDBC, `JdbcClient`, Spring Data JPA, a database function | All four give the same bill, and tests prove it |
+| Python data access, two ways | psycopg with hand-written SQL, and the typed SQLAlchemy 2 ORM | Produces the same bill as the Java code |
+| Migrations | Flyway owns the lab's tables; an Alembic exercise on its own database | Flyway is the only tool that changes the lab's tables |
 | The N+1 problem | The account summary three ways, with statements counted | 501 statements in 142 ms, then 3 in 10 ms, then 1 in 3.6 ms |
 | Writing many rows | Seven ways, timed on 5,000 rows | A commit per row 3.8 s; a JDBC batch 96 ms; `COPY` 41 ms |
 | Paging | `OFFSET` against keyset, on a deep page | 77 ms against 0.02 ms |
-| Lost updates | Two sessions on one row, prevented by locking and by a version number | |
+| Lost updates | Two sessions on one row, prevented by locking and by a version number | Both fixes stop the second session from overwriting the first |
 | MongoDB design | Embedding against referencing; readings in monthly buckets against one document each | 5.6 MB against 16.0 MB on disk; indexes 0.9 MB against 46.6 MB |
-| MongoDB from applications | PyMongo and Spring Data MongoDB, against a local replica set and Atlas's free tier, with failover imitated by a fail point | |
+| MongoDB from applications | PyMongo and Spring Data MongoDB, against a local replica set and Atlas's free tier, with failover imitated by a fail point | The same bill as PostgreSQL, locally and on Atlas |
 | PostgreSQL or MongoDB | One audit record in both, 200,000 records: `jsonb` with GIN against a collection with a TTL index | The same report, 72 ms against 91 ms; 189 MB against 60 MB on disk |
 | An audit write that fails | Written after the business commit, with a time limit, unable to raise; tested beside the ways that lose the business write | [ADR-007](docs/adr/ADR-007-audit-data-postgresql-or-mongodb.md) |
 
@@ -57,8 +59,8 @@ cd java
 mvn spring-boot:run
 ```
 
-Then, for the sample data, run `sql/02-sample-data.sql` as `lab_owner` inside the PostgreSQL container
-(`/sql/02-sample-data.sql`). `sql/00-drop-all.sql` removes everything, Flyway's history included, so that the
+To load the sample data, run `sql/02-sample-data.sql` as `lab_owner` inside the PostgreSQL container, where the file
+is mounted at `/sql/02-sample-data.sql`. `sql/00-drop-all.sql` removes everything, Flyway's history included, so that the
 next start builds it all again.
 
 | Table | Holds |
